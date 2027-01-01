@@ -2,8 +2,7 @@ import { env } from "./env";
 
 /**
  * Tiny structured logger. JSON lines so Vercel/Supabase log drains can parse
- * them. Every Stayflexi API call goes through here (see http.ts) for an audit
- * trail — but secrets are NEVER logged (the http layer redacts headers).
+ * them. Never log secrets, request headers or guest details.
  */
 type Level = "debug" | "info" | "warn" | "error";
 

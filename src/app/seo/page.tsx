@@ -11,8 +11,8 @@ export default async function SeoPage() {
   if (!report.configured) {
     return (
       <div>
-        <PageHeader title="SEO AI" subtitle="Google Search Console" action={<Pill tone="warn">Not connected</Pill>} />
-        <EmptyState title="Connect Google Search Console" body={report.note ?? "Add a verified service account to unlock query, page and ranking data."} />
+        <PageHeader title="SEO" subtitle="Google Search Console" action={<Pill tone="warn">जुड़ा नहीं</Pill>} />
+        <EmptyState title="Google Search Console जुड़ा नहीं है" body={report.note ?? "Add a verified service account to unlock query, page and ranking data."} />
       </div>
     );
   }
@@ -24,12 +24,12 @@ export default async function SeoPage() {
   return (
     <div>
       <PageHeader
-        title="SEO AI"
+        title="SEO"
         subtitle={`${report.siteUrl} · ${report.range.from} → ${report.range.to}`}
         action={
           <div className="flex items-center gap-2">
             <ScoreBadge score={scores.health} label="SEO" />
-            <Pill tone="ok">Connected</Pill>
+            <Pill tone="ok">जुड़ा है</Pill>
           </div>
         }
       />
@@ -37,34 +37,34 @@ export default async function SeoPage() {
       {/* Scores + headline KPIs */}
       <div className="grid gap-4 lg:grid-cols-4">
         <Card className="flex items-center justify-around lg:col-span-2">
-          <ScoreRing score={scores.health} label="SEO Health" />
-          <ScoreRing score={scores.technical} label="Technical" />
+          <ScoreRing score={scores.health} label="SEO health" />
+          <ScoreRing score={scores.technical} label="तकनीकी" />
         </Card>
         <div className="grid grid-cols-2 gap-4 lg:col-span-2">
           <StatCard label="Clicks" value={fmtInt(report.totals?.clicks)} tone="ok" />
-          <StatCard label="Impressions" value={fmtInt(report.totals?.impressions)} />
-          <StatCard label="Avg CTR" value={fmtPct(report.totals?.ctr)} />
-          <StatCard label="Avg Position" value={report.totals?.position.toFixed(1) ?? "—"} />
+          <StatCard label="Google पर दिखा" value={fmtInt(report.totals?.impressions)} />
+          <StatCard label="CTR (दिखने पर click)" value={fmtPct(report.totals?.ctr)} />
+          <StatCard label="औसत position" value={report.totals?.position.toFixed(1) ?? "—"} />
         </div>
       </div>
 
       {/* Trends */}
-      <Section title="Search Performance Trends">
+      <Section title="समय के साथ">
         <div className="grid gap-4 lg:grid-cols-2">
-          <ChartCard title="Clicks & Impressions">
-            <LineChart series={clicksSeries} series2={imprSeries} label="Clicks" label2="Impr." valueFormat={(n) => fmtInt(n)} />
+          <ChartCard title="Clicks और कितनी बार दिखा">
+            <LineChart series={clicksSeries} series2={imprSeries} label="Clicks" label2="दिखा" valueFormat={(n) => fmtInt(n)} />
           </ChartCard>
-          <ChartCard title="Average Position (lower is better)">
+          <ChartCard title="औसत position (कम बेहतर)">
             <LineChart series={posSeries} label="Position" valueFormat={(n) => n.toFixed(1)} />
           </ChartCard>
         </div>
       </Section>
 
       {/* Score breakdown + index coverage + CTR analysis */}
-      <Section title="SEO Intelligence">
+      <Section title="SEO की गहराई">
         <div className="grid gap-4 lg:grid-cols-3">
           <Card>
-            <h3 className="mb-3 text-sm font-semibold text-text">Score Breakdown</h3>
+            <h3 className="mb-3 text-sm font-semibold text-text">Score कैसे बना</h3>
             <ul className="space-y-3">
               {scores.breakdown.map((b) => (
                 <li key={b.label}>
@@ -81,10 +81,10 @@ export default async function SeoPage() {
           </Card>
 
           <Card>
-            <h3 className="mb-3 text-sm font-semibold text-text">Index Coverage</h3>
+            <h3 className="mb-3 text-sm font-semibold text-text">Google index</h3>
             <div className="grid grid-cols-2 gap-3">
-              <StatCard label="Submitted" value={fmtInt(coverage.submitted)} />
-              <StatCard label="Indexed" value={fmtInt(coverage.indexed)} tone={coverage.indexed > 0 ? "ok" : "warn"} />
+              <StatCard label="भेजे pages" value={fmtInt(coverage.submitted)} />
+              <StatCard label="Index हुए" value={fmtInt(coverage.indexed)} tone={coverage.indexed > 0 ? "ok" : "warn"} />
             </div>
             <div className="mt-3 text-sm text-muted">
               {coverage.coverageRatio === null
@@ -100,18 +100,18 @@ export default async function SeoPage() {
           </Card>
 
           <Card>
-            <h3 className="mb-3 text-sm font-semibold text-text">CTR Analysis</h3>
+            <h3 className="mb-3 text-sm font-semibold text-text">CTR की जाँच</h3>
             <dl className="space-y-3 text-sm">
               <div>
-                <dt className="text-muted">Best CTR query</dt>
+                <dt className="text-muted">सबसे अच्छा CTR</dt>
                 <dd className="truncate text-text">{ctrAnalysis.bestQuery ?? "—"}</dd>
               </div>
               <div>
-                <dt className="text-muted">High impressions, low CTR (optimise title)</dt>
+                <dt className="text-muted">दिखता ज़्यादा, click कम (title सुधारें)</dt>
                 <dd className="truncate text-warn">{ctrAnalysis.worstCtrHighImpression ?? "—"}</dd>
               </div>
               <div>
-                <dt className="text-muted">Site average CTR</dt>
+                <dt className="text-muted">Website का औसत CTR</dt>
                 <dd className="text-text">{fmtPct(ctrAnalysis.avgCtr)}</dd>
               </div>
             </dl>
@@ -120,20 +120,20 @@ export default async function SeoPage() {
       </Section>
 
       {/* Tables */}
-      <Section title="Top Queries & Pages">
+      <Section title="सबसे ज़्यादा search और pages">
         <div className="grid gap-4 lg:grid-cols-2">
-          <SeoTable title="Top Queries" rows={report.topQueries} keyLabel="Query" />
-          <SeoTable title="Top Pages" rows={report.topPages} keyLabel="Page" stripUrl />
+          <SeoTable title="लोग क्या search करते हैं" rows={report.topQueries} keyLabel="Query" />
+          <SeoTable title="सबसे ज़्यादा खुले pages" rows={report.topPages} keyLabel="Page" stripUrl />
         </div>
       </Section>
 
       {/* Local + device */}
-      <Section title="Audience">
+      <Section title="कौन देख रहा है">
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
-            <h3 className="mb-3 text-sm font-semibold text-text">Local SEO — Top Countries</h3>
+            <h3 className="mb-3 text-sm font-semibold text-text">देश</h3>
             {report.byCountry.length === 0 ? (
-              <p className="text-sm text-muted">No data.</p>
+              <p className="text-sm text-muted">अभी data नहीं है।</p>
             ) : (
               <ul className="space-y-2">
                 {report.byCountry.slice(0, 6).map((c) => (
@@ -146,7 +146,7 @@ export default async function SeoPage() {
             )}
           </Card>
           <Card>
-            <h3 className="mb-3 text-sm font-semibold text-text">By Device</h3>
+            <h3 className="mb-3 text-sm font-semibold text-text">Device</h3>
             <ul className="space-y-2">
               {report.byDevice.map((d) => (
                 <li key={d.key} className="flex items-center justify-between text-sm">
@@ -177,7 +177,7 @@ function SeoTable({
     <Card>
       <h3 className="mb-3 text-sm font-semibold text-text">{title}</h3>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">No data in range.</p>
+        <p className="text-sm text-muted">अभी data नहीं है।</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -185,9 +185,9 @@ function SeoTable({
               <tr className="text-left text-[11px] uppercase tracking-wider text-muted">
                 <th className="pb-2">{keyLabel}</th>
                 <th className="pb-2 text-right">Clicks</th>
-                <th className="pb-2 text-right">Impr.</th>
+                <th className="pb-2 text-right">दिखा</th>
                 <th className="pb-2 text-right">CTR</th>
-                <th className="pb-2 text-right">Pos.</th>
+                <th className="pb-2 text-right">Position</th>
               </tr>
             </thead>
             <tbody>

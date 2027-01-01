@@ -1,8 +1,8 @@
 {
   "name": "hotel-ai-os",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Hotel Siddhi Vinayak AI Operating System — enterprise, modular, multi-hotel-ready.",
+  "description": "Hotel Siddhi Vinayak dashboard: website, SEO, analytics, Google Ads report and read-only Stayflexi.",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -10,10 +10,6 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:push": "prisma db push",
-    "prisma:deploy": "prisma migrate deploy",
-    "stayflexi:verify": "tsx scripts/verify-stayflexi.ts",
     "google:verify": "tsx scripts/verify-google.ts",
     "ga4:verify": "tsx scripts/verify-ga4.ts",
     "test": "vitest run",
@@ -22,6 +18,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",
+    "bcryptjs": "^3.0.3",
     "next": "15.5.19",
     "react": "19.0.0",
     "react-dom": "19.0.0",

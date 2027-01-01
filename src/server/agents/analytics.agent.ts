@@ -3,15 +3,14 @@ import type { AgentDefinition } from "./types";
 
 /**
  * Analytics AI — the data unifier. Each run it assembles GA4, Search Console,
- * website health and (via the CEO layer) Stayflexi revenue into a single
+ * and website health into a single
  * remembered snapshot the dashboards read.
  */
 export const analyticsAgent: AgentDefinition = {
   kind: "ANALYTICS",
   name: "Analytics AI",
   mission:
-    "Unify every data source — GA4, Search Console, website health and Stayflexi " +
-    "revenue — into one coherent, always-current picture for the whole business.",
+    "Unify GA4, Search Console and website health into one current picture.",
   responsibilities: [
     "Pull GA4 traffic, engagement and conversions",
     "Combine with Search Console and website health",

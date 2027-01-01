@@ -1,75 +1,27 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 
-/** Data-access for KPI snapshots, alerts and briefings (the CEO layer). */
+/** Data-access for alerts raised by the department agents. */
 export const metricRepository = {
-  upsertSnapshot(
-    hotelId: string,
-    date: Date,
-    data: Omit<Prisma.MetricSnapshotUncheckedCreateInput, "hotelId" | "date" | "source"> & {
-      source?: string;
-    },
-  ) {
-    const source = data.source ?? "stayflexi";
-    return prisma.metricSnapshot.upsert({
-      where: { hotelId_date_source: { hotelId, date, source } },
-      create: { hotelId, date, source, ...data },
-      update: { ...data },
+  /** Raise an alert, unless the same one is already open (the agents run daily). */
+  async raiseAlert(data: Prisma.AlertUncheckedCreateInput) {
+    const open = await prisma.alert.findFirst({
+      where: { source: data.source, title: data.title, acknowledged: false },
+      select: { id: true },
     });
+    if (open) return;
+    await prisma.alert.create({ data });
   },
 
-  latestSnapshot(hotelId: string) {
-    return prisma.metricSnapshot.findFirst({
-      where: { hotelId },
-      orderBy: { date: "desc" },
-    });
-  },
-
-  snapshotsBetween(hotelId: string, from: Date, to: Date) {
-    return prisma.metricSnapshot.findMany({
-      where: { hotelId, date: { gte: from, lte: to } },
-      orderBy: { date: "asc" },
-    });
-  },
-
-  // ── alerts ──
-  raiseAlert(data: Prisma.AlertUncheckedCreateInput) {
-    return prisma.alert.create({ data });
-  },
-
-  openAlerts(hotelId?: string, take = 20) {
+  openAlerts(sources: string[], take = 10) {
     return prisma.alert.findMany({
-      where: { acknowledged: false, ...(hotelId ? { hotelId } : {}) },
+      where: { acknowledged: false, source: { in: sources } },
       orderBy: [{ severity: "desc" }, { createdAt: "desc" }],
       take,
     });
   },
 
   acknowledgeAlert(id: string) {
-    return prisma.alert.update({
-      where: { id },
-      data: { acknowledged: true, resolvedAt: new Date() },
-    });
-  },
-
-  // ── briefings ──
-  upsertBriefing(
-    hotelId: string,
-    period: string,
-    date: Date,
-    data: Omit<Prisma.BriefingUncheckedCreateInput, "hotelId" | "period" | "date">,
-  ) {
-    return prisma.briefing.upsert({
-      where: { hotelId_period_date: { hotelId, period, date } },
-      create: { hotelId, period, date, ...data },
-      update: { ...data },
-    });
-  },
-
-  latestBriefing(hotelId: string, period: string) {
-    return prisma.briefing.findFirst({
-      where: { hotelId, period },
-      orderBy: { date: "desc" },
-    });
+    return prisma.alert.update({ where: { id }, data: { acknowledged: true, resolvedAt: new Date() } });
   },
 };

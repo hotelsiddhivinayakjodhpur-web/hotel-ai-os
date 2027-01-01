@@ -16,7 +16,7 @@ export function FooterBar() {
     <footer className="mt-8 border-t border-border px-6 py-4">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[11px] text-muted">
         <span>
-          Hotel AI OS <span className="font-mono">v{pkg.version}</span>
+          Hotel dashboard <span className="font-mono">v{pkg.version}</span>
         </span>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span>Env: {env.NODE_ENV}</span>

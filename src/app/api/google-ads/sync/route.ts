@@ -2,16 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { cronSecret, isAuthorized } from "@/lib/api-auth";
-import { adsConfigured, adsSearch, AdsApiError, } from "@/server/integrations/google-ads-client";
+import { adsConfigured, adsSearch, AdsApiError } from "@/server/integrations/google-ads-client";
 
 /**
  * Google Ads daily sync (secret-gated; wired to the Vercel cron).
  *
  * Incremental: upserts the trailing 35 days of account-level daily performance
  * into GoogleAdsDaily, so late conversion attribution (up to ~30 days) is
- * corrected on every run. Each attempt is recorded in GoogleAdsSyncLog —
- * the same run-level monitoring pattern as the Gmail pipeline. Transport-level
- * retry/backoff lives in google-ads-client (withRetry).
+ * corrected on every run. Each attempt is recorded in GoogleAdsSyncLog.
  */
 export const dynamic = "force-dynamic";
 

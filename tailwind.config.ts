@@ -17,7 +17,7 @@ export default {
         crit: "#F87171",
         info: "#60A5FA",
       },
-      fontFamily: { sans: ["var(--font-sans)", "system-ui", "sans-serif"] },
+      fontFamily: { sans: ["var(--font-sans)", "var(--font-hindi)", "system-ui", "sans-serif"] },
     },
   },
   plugins: [],

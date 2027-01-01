@@ -2,17 +2,15 @@ import type { NextRequest } from "next/server";
 import { env } from "./env";
 
 /**
- * Shared secret check for privileged API routes (agent cron, webhook receiver).
+ * Shared secret check for privileged API routes (the cron endpoints).
  *
- * Accepts the secret via `?secret=` or an `Authorization: Bearer <secret>`
- * header. Fails CLOSED in production: if no secret is configured the route is
+ * Accepts the secret via an `Authorization: Bearer <secret>` header. Fails
+ * CLOSED in production: if no secret is configured the route is
  * denied rather than left open. In development an unset secret allows access so
  * the endpoints are easy to exercise locally.
  */
 export function presentedSecret(req: NextRequest): string | null {
   return (
-    req.nextUrl.searchParams.get("secret") ??
-    req.headers.get("x-webhook-secret") ??
     req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
     null
   );
@@ -26,7 +24,7 @@ export function isAuthorized(req: NextRequest, expected: string | undefined): bo
   return presentedSecret(req) === expected;
 }
 
-/** Secret guarding the agent cron endpoint (CRON_SECRET, then webhook secret). */
+/** Secret guarding the agent cron endpoints. */
 export function cronSecret(): string | undefined {
-  return env.CRON_SECRET ?? env.STAYFLEXI_WEBHOOK_SECRET;
+  return env.CRON_SECRET;
 }
