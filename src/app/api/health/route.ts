@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
+import { stayflexiConfigured } from "@/lib/stayflexi";
 import { validateRuntimeEnv } from "@/lib/runtime-validation";
 
 /**
@@ -14,10 +15,9 @@ export async function GET() {
 
   const configured = {
     database: Boolean(env.DATABASE_URL),
-    stayflexiBookingEngine: Boolean(env.STAYFLEXI_BE_API_KEY && env.STAYFLEXI_GROUP_ID),
-    stayflexiChannelManager: Boolean(env.STAYFLEXI_CM_API_KEY && env.STAYFLEXI_PMS_ID),
-    stayflexiHotelId: Boolean(env.STAYFLEXI_HOTEL_ID),
-    webhookSecret: Boolean(env.STAYFLEXI_WEBHOOK_SECRET),
+    login: Boolean(env.AUTH_SECRET),
+    cronSecret: Boolean(env.CRON_SECRET),
+    stayflexi: stayflexiConfigured(),
     googleServiceAccount: Boolean(env.GOOGLE_SERVICE_ACCOUNT_JSON_BASE64),
     googleAnalytics: Boolean(env.GA4_PROPERTY_ID),
     searchConsole: Boolean(env.GSC_SITE_URL),

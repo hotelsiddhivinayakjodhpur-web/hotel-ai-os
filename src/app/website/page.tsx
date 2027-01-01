@@ -20,8 +20,8 @@ export default async function WebsitePage() {
   return (
     <div>
       <PageHeader
-        title="Website AI"
-        subtitle={`Production monitor · ${audit.url}`}
+        title="Website"
+        subtitle={`Live website की जाँच · ${audit.url}`}
         action={
           <div className="flex items-center gap-2">
             <ScoreBadge score={audit.healthScore} label="Health" />
@@ -33,26 +33,26 @@ export default async function WebsitePage() {
       {/* Health score + headline */}
       <div className="grid gap-4 lg:grid-cols-4">
         <Card className="flex items-center justify-center lg:col-span-1">
-          <ScoreRing score={audit.healthScore} label="Website Health" />
+          <ScoreRing score={audit.healthScore} label="Website health" />
         </Card>
         <div className="grid grid-cols-2 gap-4 lg:col-span-3">
-          <StatCard label="Status" value={uptime.up ? "Up" : "Down"} tone={uptime.up ? "ok" : "crit"} hint={`HTTP ${uptime.status ?? "—"}`} />
-          <StatCard label="Latency" value={uptime.latencyMs === null ? "—" : `${uptime.latencyMs}ms`} hint="Response time" />
-          <StatCard label="SSL" value={ssl.valid ? `${ssl.daysRemaining}d left` : "Invalid"} tone={ssl.valid ? (ssl.daysRemaining && ssl.daysRemaining < 21 ? "warn" : "ok") : "crit"} hint={ssl.issuer ?? "—"} />
-          <StatCard label="Broken Links" value={links.broken.length} tone={links.broken.length > 0 ? "crit" : "ok"} hint={`${links.scanned} scanned`} />
+          <StatCard label="Website" value={uptime.up ? "चालू" : "बंद"} tone={uptime.up ? "ok" : "crit"} hint={`HTTP ${uptime.status ?? "—"}`} />
+          <StatCard label="जवाब का समय" value={uptime.latencyMs === null ? "—" : `${uptime.latencyMs}ms`} hint="जितना कम उतना अच्छा" />
+          <StatCard label="SSL certificate" value={ssl.valid ? `${ssl.daysRemaining} दिन बाकी` : "गलत"} tone={ssl.valid ? (ssl.daysRemaining && ssl.daysRemaining < 21 ? "warn" : "ok") : "crit"} hint={ssl.issuer ?? "—"} />
+          <StatCard label="टूटे links" value={links.broken.length} tone={links.broken.length > 0 ? "crit" : "ok"} hint={`${links.scanned} जाँचे`} />
         </div>
       </div>
 
       {/* Core Web Vitals (progressive) */}
-      <Section title="Performance">
+      <Section title="Speed">
         <CoreWebVitalsCard />
       </Section>
 
       {/* Technical checks */}
-      <Section title="Technical Health">
+      <Section title="तकनीकी जाँच">
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
-            <h3 className="mb-3 text-sm font-semibold text-text">On-Page SEO Signals</h3>
+            <h3 className="mb-3 text-sm font-semibold text-text">Page की SEO जाँच</h3>
             {!uptime.signals ? (
               <p className="text-sm text-muted">{uptime.error ?? "Could not fetch the page."}</p>
             ) : (
@@ -69,7 +69,7 @@ export default async function WebsitePage() {
 
           <div className="grid gap-4">
             <Card>
-              <h3 className="mb-3 text-sm font-semibold text-text">Crawlability</h3>
+              <h3 className="mb-3 text-sm font-semibold text-text">Google पढ़ सकता है या नहीं</h3>
               <ul className="space-y-2 text-sm">
                 <CheckRow label="robots.txt" ok={robots.found && !robots.blocksEverything} detail={robots.found ? (robots.blocksEverything ? "Blocks all crawlers!" : `${robots.disallowCount} disallow rules`) : "Not found"} />
                 <CheckRow label="Sitemap directive" ok={robots.hasSitemapDirective} detail={robots.hasSitemapDirective ? `${robots.sitemapUrls.length} listed` : "Missing in robots.txt"} />
@@ -78,11 +78,11 @@ export default async function WebsitePage() {
             </Card>
 
             <Card>
-              <h3 className="mb-3 text-sm font-semibold text-text">Link Scan</h3>
+              <h3 className="mb-3 text-sm font-semibold text-text">Links की जाँच</h3>
               <div className="grid grid-cols-3 gap-2 text-center">
                 <MiniStat label="OK" value={links.okCount} tone="ok" />
-                <MiniStat label="Redirects" value={links.redirects.length} tone={links.redirects.length ? "warn" : "muted"} />
-                <MiniStat label="Broken" value={links.broken.length} tone={links.broken.length ? "crit" : "ok"} />
+                <MiniStat label="Redirect" value={links.redirects.length} tone={links.redirects.length ? "warn" : "muted"} />
+                <MiniStat label="टूटे" value={links.broken.length} tone={links.broken.length ? "crit" : "ok"} />
               </div>
               {links.broken.length > 0 && (
                 <ul className="mt-3 space-y-1 text-xs">
@@ -94,16 +94,16 @@ export default async function WebsitePage() {
                   ))}
                 </ul>
               )}
-              {links.capped && <p className="mt-2 text-[11px] text-muted">Scan capped at 20 internal links.</p>}
+              {links.capped && <p className="mt-2 text-[11px] text-muted">एक बार में 20 links तक जाँचे जाते हैं।</p>}
             </Card>
           </div>
         </div>
       </Section>
 
       {/* Recommendations */}
-      <Section title="Recommendations">
+      <Section title="क्या सुधारें">
         {audit.recommendations.length === 0 ? (
-          <Card><p className="text-sm text-muted">No issues found — website health is strong.</p></Card>
+          <Card><p className="text-sm text-muted">कोई दिक्कत नहीं मिली।</p></Card>
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
             {audit.recommendations.map((r, i) => (

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     "Terms governing use of the Hotel Siddhi Vinayak AI Operating System, a private internal operations tool.",
 };
 
-const UPDATED = "June 28, 2026";
+const UPDATED = "January 1, 2027";
 const CONTACT = "hotelsiddhivinayakjodhpur@gmail.com";
 
 export default function TermsPage() {
@@ -21,8 +21,8 @@ export default function TermsPage() {
 
       <LegalSection heading="1. Purpose &amp; scope">
         <p>
-          The Application aggregates the hotel&rsquo;s own operational and digital data — Stayflexi Night Audit reports
-          (via Gmail), Google Analytics, Google Search Console, and website health — into internal dashboards for
+          The Application aggregates the hotel&rsquo;s own operational and digital data — Google Analytics, Google
+          Search Console, Google Ads, Stayflexi and website health — into internal dashboards for
           authorized hotel staff. It is not a public product and is not licensed to any other party.
         </p>
       </LegalSection>
@@ -37,8 +37,7 @@ export default function TermsPage() {
 
       <LegalSection heading="3. Google account &amp; data">
         <p>
-          The Application connects to Google services (including Gmail) using OAuth, strictly to automate processing of
-          the hotel&rsquo;s Stayflexi Night Audit emails. Your use of Google data through the Application is also subject
+          The Application connects to Google services strictly to read the hotel&rsquo;s own reports. Your use of Google data through the Application is also subject
           to the{" "}
           <a className="text-brand underline" href="/privacy">Privacy Policy</a> and Google&rsquo;s own terms. You may
           revoke Google access at any time via your Google Account settings.

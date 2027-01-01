@@ -4,10 +4,10 @@ import { LegalShell, LegalSection } from "@/components/legal/LegalShell";
 export const metadata: Metadata = {
   title: "Privacy Policy — Hotel Siddhi Vinayak AI Operating System",
   description:
-    "How the Hotel Siddhi Vinayak AI Operating System collects, uses, and protects data, including Gmail (Google OAuth) usage for Night Audit automation.",
+    "How the Hotel Siddhi Vinayak AI Operating System collects, uses, and protects data.",
 };
 
-const UPDATED = "June 28, 2026";
+const UPDATED = "January 1, 2027";
 const CONTACT = "hotelsiddhivinayakjodhpur@gmail.com";
 
 export default function PrivacyPage() {
@@ -30,17 +30,15 @@ export default function PrivacyPage() {
       <LegalSection heading="2. Information we process">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <strong>Gmail (Google account) data</strong> — via Google OAuth, the Application reads the hotel&rsquo;s own
-            mailbox (<span className="font-mono">{CONTACT}</span>) to locate and process the daily
-            <strong> Stayflexi Night Audit</strong> report emails.
-          </li>
-          <li>
-            <strong>Hotel operational metrics</strong> — occupancy, ADR, RevPAR, room revenue, and payment summaries
-            parsed from those Stayflexi report emails.
-          </li>
-          <li>
             <strong>Google Analytics &amp; Search Console data</strong> — aggregate website traffic and search
             performance for the hotel&rsquo;s own website, accessed via a Google service account.
+          </li>
+          <li>
+            <strong>Google Ads data</strong> — read-only performance of the hotel&rsquo;s own advertising account (spend,
+            clicks, conversions), accessed via Google OAuth.
+          </li>
+          <li>
+            <strong>Login data</strong> — the email address and encrypted (hashed) password of authorized staff.
           </li>
           <li>
             <strong>Website health data</strong> — publicly available technical signals about the hotel&rsquo;s own
@@ -49,19 +47,10 @@ export default function PrivacyPage() {
         </ul>
       </LegalSection>
 
-      <LegalSection heading="3. How Gmail data is used (Google OAuth)">
+      <LegalSection heading="3. How Google data is used">
         <p>
-          The Application requests the <span className="font-mono">gmail.modify</span> scope. This access is used
-          <strong> exclusively</strong> to:
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>find unread Stayflexi Night Audit report emails sent to the hotel&rsquo;s mailbox;</li>
-          <li>read the contents of those report emails to extract the hotel&rsquo;s own performance metrics;</li>
-          <li>mark each processed report email as read so it is not processed again.</li>
-        </ul>
-        <p>
-          The Application does <strong>not</strong> read, index, or store any other emails, does not send email, and
-          does not delete email. Only messages identified as Stayflexi Night Audit reports are processed.
+          Google data is used only to show reports to the hotel&rsquo;s own staff. The Application does not read, send or
+          delete email, and it does not change advertising campaigns or budgets.
         </p>
       </LegalSection>
 
@@ -71,11 +60,10 @@ export default function PrivacyPage() {
           <a className="text-brand underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
             Google API Services User Data Policy
           </a>
-          , including the <strong>Limited Use</strong> requirements. Specifically, data obtained from Google (including
-          Gmail) is used only to provide and improve the Night Audit automation features described here; it is{" "}
+          , including the <strong>Limited Use</strong> requirements. Specifically, data obtained from
+          Google is used only to show the reports described here; it is{" "}
           <strong>not</strong> sold, <strong>not</strong> used for advertising, and <strong>not</strong> transferred to
-          others except as required to operate the Application or to comply with applicable law. No human reads the
-          Gmail data except where necessary for security, to comply with law, or with the hotel&rsquo;s explicit consent.
+          others except as required to operate the Application or to comply with applicable law. 
         </p>
       </LegalSection>
 
@@ -90,7 +78,7 @@ export default function PrivacyPage() {
 
       <LegalSection heading="6. Data storage &amp; security">
         <p>
-          Parsed report data is stored in a private Supabase (PostgreSQL) database. Access is restricted to the
+          Report data is stored in a private Supabase (PostgreSQL) database. Access is restricted to the
           Application&rsquo;s server using credentials held only in encrypted server-side environment variables.
           Connections use TLS, secrets are never exposed to the browser, and privileged endpoints are
           authentication-gated.
@@ -104,7 +92,7 @@ export default function PrivacyPage() {
           <a className="text-brand underline" href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">
             permissions page
           </a>
-          ; once revoked, the Application can no longer read the mailbox.
+          ; once revoked, the Application can no longer read this data.
         </p>
       </LegalSection>
 

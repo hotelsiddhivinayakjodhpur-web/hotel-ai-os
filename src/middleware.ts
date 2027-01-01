@@ -1,27 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { CEO_COOKIE, verifySessionToken } from "@/server/auth/ceo-session";
+import { createSessionToken, SESSION_COOKIE, sessionCookieOptions, verifySessionToken } from "@/lib/auth/session";
 
-// Guard the CEO dashboard only. Everything else in the app is untouched.
-export const config = { matcher: ["/ceo/:path*"] };
+/**
+ * The whole dashboard needs a login. Only these paths are public:
+ * the login and legal pages, the health check (booleans only), and the two cron
+ * endpoints, which check CRON_SECRET themselves.
+ */
+const PUBLIC_PATHS = new Set(["/login", "/privacy", "/terms", "/api/health", "/api/agents/tick", "/api/google-ads/sync"]);
+
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
 
-  // Public auth routes must pass through (else redirect loop).
-  if (pathname === "/ceo/login" || pathname === "/ceo/logout") {
-    return NextResponse.next();
-  }
-
-  const secret = process.env.CEO_DASH_SECRET ?? "";
-  const token = req.cookies.get(CEO_COOKIE)?.value;
-  const session = await verifySessionToken(secret, token);
-
+  const session = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   if (!session) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/ceo/login";
-    url.search = "";
-    return NextResponse.redirect(url);
+    if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  return NextResponse.next();
+  const res = NextResponse.next();
+  const fresh = await createSessionToken(session);
+  if (fresh) res.cookies.set(SESSION_COOKIE, fresh, sessionCookieOptions);
+  return res;
 }

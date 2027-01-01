@@ -50,3 +50,9 @@ export function shortDate(iso: string): string {
 export function stripOrigin(url: string): string {
   return url.replace(/^https?:\/\/[^/]+/, "") || "/";
 }
+
+/** ISO timestamp → "01 Jan, 08:56 am" in hotel time. */
+export function fmtDateTimeIst(iso: string | null | undefined): string {
+  if (!iso) return EMPTY;
+  return new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+}

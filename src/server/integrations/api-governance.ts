@@ -18,7 +18,7 @@ import { incrementCounter, readCounter } from "@/lib/cache";
  *   • Rate limiting       — token bucket, smooths bursts into a sustainable rate
  *   • Circuit breaker     — stops hammering a failing API, recovers automatically
  *   • Retry + backoff     — exponential with jitter, only for retryable failures
- *   • Health + usage      — observable state for Monitoring AI and /settings
+ *   • Health + usage      — observable state
  *
  * DESIGN NOTES
  *  - Provider-agnostic: adding an API is one PROVIDER_LIMITS entry, no new code.
@@ -29,9 +29,7 @@ import { incrementCounter, readCounter } from "@/lib/cache";
  */
 const log = logger.child({ component: "api-governance" });
 
-export type ApiProvider =
-  | "google-ads" | "ga4" | "search-console" | "gbp"
-  | "meta" | "instagram" | "youtube" | "pagespeed" | "gmail" | "weather";
+export type ApiProvider = "google-ads" | "ga4" | "search-console" | "pagespeed";
 
 interface ProviderLimit {
   /** Max operations per business day. null = no documented cap. */
@@ -55,13 +53,7 @@ const PROVIDER_LIMITS: Record<ApiProvider, ProviderLimit> = {
   "google-ads": { dailyOperations: 15_000, ratePerSecond: 2, burst: 10, failureThreshold: 5, cooldownMs: 60_000 },
   ga4: { dailyOperations: 25_000, ratePerSecond: 5, burst: 20, failureThreshold: 5, cooldownMs: 60_000 },
   "search-console": { dailyOperations: 2_000, ratePerSecond: 2, burst: 10, failureThreshold: 5, cooldownMs: 60_000 },
-  gbp: { dailyOperations: 1_000, ratePerSecond: 1, burst: 5, failureThreshold: 5, cooldownMs: 120_000 },
-  meta: { dailyOperations: 4_800, ratePerSecond: 2, burst: 10, failureThreshold: 5, cooldownMs: 120_000 },
-  instagram: { dailyOperations: 4_800, ratePerSecond: 2, burst: 10, failureThreshold: 5, cooldownMs: 120_000 },
-  youtube: { dailyOperations: 10_000, ratePerSecond: 3, burst: 15, failureThreshold: 5, cooldownMs: 60_000 },
   pagespeed: { dailyOperations: 400, ratePerSecond: 1, burst: 3, failureThreshold: 3, cooldownMs: 300_000 },
-  gmail: { dailyOperations: 1_000_000, ratePerSecond: 5, burst: 20, failureThreshold: 5, cooldownMs: 60_000 },
-  weather: { dailyOperations: 10_000, ratePerSecond: 2, burst: 10, failureThreshold: 3, cooldownMs: 60_000 },
 };
 
 export type CircuitState = "closed" | "open" | "half-open";

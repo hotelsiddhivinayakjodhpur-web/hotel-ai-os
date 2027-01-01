@@ -13,14 +13,13 @@ import { governed } from "./api-governance";
  *   GOOGLE_ADS_LOGIN_CUSTOMER_ID  — the MCC (manager) the token authenticates via
  *   GOOGLE_ADS_CUSTOMER_ID        — the hotel's client account being queried
  *
- * Mirrors youtube-client/meta-graph-client: refresh-token → access-token cache
+ * Refresh-token → access-token cache
  * with 60s skew, one place owning transport, AdsApiError with operator-ready
  * reasons, withRetry backoff on 429/5xx. Inert until configured.
  */
 const log = logger.child({ component: "google-ads" });
 
-const ADS_VERSION = "v21";
-const ADS_BASE = `https://googleads.googleapis.com/${ADS_VERSION}`;
+const ADS_BASE = `https://googleads.googleapis.com/${env.GOOGLE_ADS_API_VERSION}`;
 
 let tokenCache: { token: string; expiresAt: number } | null = null;
 
@@ -55,7 +54,7 @@ function mapReason(status: number, body: string): string {
     return `Google Ads access forbidden: ${body.slice(0, 140)}`;
   }
   if (status === 429 || /RESOURCE_EXHAUSTED|QUOTA/i.test(body)) return "Google Ads API quota exhausted (Explorer tier daily limit) — retried with backoff.";
-  if (status === 404) return "Google Ads resource not found (check customer id / API version).";
+  if (status === 404) return `Google Ads API ${env.GOOGLE_ADS_API_VERSION} not found: Google has probably retired this version. Set GOOGLE_ADS_API_VERSION to a newer one.`;
   if (status === 400 && /INVALID_CUSTOMER_ID/i.test(body)) return "Invalid GOOGLE_ADS_CUSTOMER_ID (digits only, no dashes).";
   return `Google Ads API error (${status}): ${body.slice(0, 140)}`;
 }

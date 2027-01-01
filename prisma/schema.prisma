@@ -1,10 +1,10 @@
-// Hotel Siddhi Vinayak AI OS — data model.
+// Hotel Siddhi Vinayak dashboard: data model.
 //
-// Covers: Stayflexi audit/cache (ApiCallLog, WebhookEvent, BookingCache),
-// the autonomous agent runtime (Agent, AgentTask, AgentLog, AgentMemory),
-// and the CEO/Analytics layer (MetricSnapshot, Alert, Briefing).
-//
-// Multi-hotel ready: every operational row carries `hotelId`.
+// WARNING: this file describes ONLY the tables this app uses. The same database
+// also holds other tables (booking inquiries, knowledge base, AI receptionist,
+// old booking backup). NEVER run `prisma db push` or `prisma migrate` against it:
+// Prisma would try to DROP every table that is not listed here. Make schema
+// changes with a reviewed SQL migration in Supabase instead.
 
 generator client {
   provider = "prisma-client-js"
@@ -16,68 +16,33 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// ── Stayflexi integration ────────────────────────────────────────────────────
-
-/// Audit trail of every outbound Stayflexi API call (no secrets/PII stored).
-model ApiCallLog {
-  id         String   @id @default(cuid())
-  api        String // "booking-engine" | "channel-manager" | "payments"
-  endpoint   String
-  method     String
-  hotelId    String?
-  status     Int?
-  durationMs Int?
-  ok         Boolean  @default(false)
-  attempt    Int      @default(0)
-  errorName  String?
-  createdAt  DateTime @default(now())
-
-  @@index([api, createdAt])
-  @@index([hotelId, createdAt])
+/// Dashboard login accounts. Passwords are bcrypt hashes, never plain text.
+model User {
+  id           String    @id
+  email        String
+  passwordHash String
+  name         String?
+  role         String    @default("OPERATOR") // ADMIN | OPERATOR | STAFF
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
 }
 
-/// Inbound Stayflexi booking webhooks. Stayflexi delivers at-least-once with NO
-/// signature, so we dedupe on (bookingId, bookingStatus) and keep the raw body.
-model WebhookEvent {
-  id            String    @id @default(cuid())
-  bookingId     String
-  bookingStatus String // CREATED | MODIFIED | CANCELLED
-  hotelId       String?
-  payload       Json
-  processed     Boolean   @default(false)
-  processedAt   DateTime?
-  receivedAt    DateTime  @default(now())
+/// Hotel rules and facts. Owned by the knowledge base; this app only reads it.
+model KbArticle {
+  id             String   @id @db.Uuid
+  category       String
+  title          String
+  content        String
+  isActive       Boolean  @map("is_active")
+  status         String
+  needsReview    Boolean  @map("needs_review")
+  classification String
+  updatedAt      DateTime @map("updated_at") @db.Timestamptz
 
-  @@unique([bookingId, bookingStatus], name: "booking_status_dedupe")
-  @@index([hotelId, receivedAt])
+  @@map("kb_articles")
 }
-
-/// Local cache/projection of Stayflexi bookings (from webhooks + reconciliation
-/// polling of bookinglist/bookingdetail). Source of truth stays Stayflexi.
-model BookingCache {
-  id               String    @id @default(cuid())
-  bookingId        String    @unique
-  hotelId          String
-  status           String // CONFIRMED | CANCELLED | MODIFIED ...
-  channelBookingId String? // OTA id, when sourced via channel manager
-  source           String? // STAYFLEXI_OD | OTA name ...
-  checkin          DateTime?
-  checkout         DateTime?
-  roomTypeId       String?
-  ratePlanId       String?
-  sellRate         Float?
-  currency         String?   @default("INR")
-  guestName        String?
-  raw              Json?
-  lastSyncedAt     DateTime  @default(now())
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-
-  @@index([hotelId, checkin])
-  @@index([hotelId, status])
-}
-
-// ── Autonomous agent runtime ─────────────────────────────────────────────────
 
 enum AgentKind {
   CEO
@@ -168,30 +133,6 @@ model AgentMemory {
   @@unique([agentId, key])
 }
 
-// ── CEO / analytics layer ────────────────────────────────────────────────────
-
-/// Daily snapshot of the headline KPIs the CEO dashboard renders.
-model MetricSnapshot {
-  id             String   @id @default(cuid())
-  hotelId        String
-  date           DateTime // the business date this snapshot describes
-  occupancy      Float? // 0-1
-  adr            Float? // average daily rate
-  revpar         Float? // revenue per available room
-  roomsSold      Int?
-  roomsAvailable Int?
-  directRevenue  Float?
-  otaRevenue     Float?
-  cancellations  Int?
-  bookingPace    Float? // bookings vs same-time-last-period
-  healthScore    Int? // 0-100 composite
-  source         String   @default("stayflexi")
-  createdAt      DateTime @default(now())
-
-  @@unique([hotelId, date, source])
-  @@index([hotelId, date])
-}
-
 enum AlertSeverity {
   INFO
   WARNING
@@ -211,247 +152,6 @@ model Alert {
   createdAt    DateTime      @default(now())
 
   @@index([hotelId, acknowledged, createdAt])
-}
-
-/// Daily/weekly/monthly AI briefings with recommendations.
-model Briefing {
-  id        String   @id @default(cuid())
-  hotelId   String
-  period    String // DAILY | WEEKLY | MONTHLY
-  date      DateTime
-  summary   String
-  metrics   Json?
-  actions   Json? // recommended actions
-  createdAt DateTime @default(now())
-
-  @@unique([hotelId, period, date])
-  @@index([hotelId, date])
-}
-
-// ── Gmail Intelligence layer (temporary production source until Stayflexi API) ──
-//
-// Stayflexi emails daily reports (Night Audit + Daily Intelligence) to the
-// hotel's inbox. The pipeline parses them into these tables, which the data
-// provider reads to feed the AI layer. When the Stayflexi API arrives, only the
-// provider's source changes — these tables and the AI layer stay the same.
-
-/// Parsed Night Audit report (one per hotel per business date).
-model NightAuditReport {
-  id              String    @id @default(cuid())
-  hotelId         String
-  businessDate    DateTime // the date the report describes
-  // headline KPIs (today)
-  roomsSold       Int?
-  roomsAvailable  Int?
-  occupancy       Float? // 0-1
-  adr             Float?
-  revpar          Float?
-  roomRevenue     Float?
-  posRevenue      Float?
-  servicesRevenue Float?
-  totalPayments   Float?
-  arrivals        Int?
-  departures      Int?
-  // structured detail kept verbatim for transparency / re-parsing
-  payments        Json? // payment-method breakdown
-  monthToDate     Json? // month's performance block
-  forecast        Json?
-  raw             Json? // full parsed object
-  currency        String    @default("INR")
-  source          String    @default("gmail") // gmail | stayflexi-api
-  messageId       String? // Gmail message id (provenance)
-  reportDate      DateTime? // when the email was sent
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  revenueSources RevenueSource[]
-  roomRevenues   RoomRevenue[]
-
-  @@unique([hotelId, businessDate])
-  @@index([hotelId, businessDate])
-}
-
-/// Parsed Daily Intelligence report (occupancy/revenue/pickup/market).
-model DailyIntelligenceReport {
-  id            String    @id @default(cuid())
-  hotelId       String
-  businessDate  DateTime
-  occupancy     Float?
-  revenue       Float?
-  pickup        Float? // net pickup (rooms or revenue per report)
-  bookingWindow Float? // avg lead time (days)
-  marketIntel   Json?
-  raw           Json?
-  source        String    @default("gmail")
-  messageId     String?
-  reportDate    DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  pickupSources PickupSource[]
-  forecasts     DailyForecast[]
-
-  @@unique([hotelId, businessDate])
-  @@index([hotelId, businessDate])
-}
-
-/// Revenue broken down by booking source (OTA, direct, walk-in, …).
-model RevenueSource {
-  id           String            @id @default(cuid())
-  hotelId      String
-  businessDate DateTime
-  source       String // AGODA | BOOKING.COM | WALK-IN | STAYFLEXI_OD | ...
-  amount       Float
-  scope        String            @default("today") // today | mtd
-  nightAudit   NightAuditReport? @relation(fields: [nightAuditId], references: [id], onDelete: Cascade)
-  nightAuditId String?
-  createdAt    DateTime          @default(now())
-
-  @@index([hotelId, businessDate])
-}
-
-/// Revenue + rooms sold broken down by room type.
-model RoomRevenue {
-  id           String            @id @default(cuid())
-  hotelId      String
-  businessDate DateTime
-  roomType     String
-  revenue      Float?
-  roomsSold    Int?
-  nightAudit   NightAuditReport? @relation(fields: [nightAuditId], references: [id], onDelete: Cascade)
-  nightAuditId String?
-  createdAt    DateTime          @default(now())
-
-  @@index([hotelId, businessDate])
-}
-
-/// Pickup (new bookings) by source.
-model PickupSource {
-  id            String                   @id @default(cuid())
-  hotelId       String
-  businessDate  DateTime
-  source        String
-  rooms         Int?
-  revenue       Float?
-  dailyReport   DailyIntelligenceReport? @relation(fields: [dailyReportId], references: [id], onDelete: Cascade)
-  dailyReportId String?
-  createdAt     DateTime                 @default(now())
-
-  @@index([hotelId, businessDate])
-}
-
-/// Forward-looking occupancy/revenue forecast rows.
-model DailyForecast {
-  id            String                   @id @default(cuid())
-  hotelId       String
-  businessDate  DateTime // date the forecast was generated
-  forecastDate  DateTime // date being forecast
-  occupancy     Float?
-  revenue       Float?
-  roomsForecast Int?
-  dailyReport   DailyIntelligenceReport? @relation(fields: [dailyReportId], references: [id], onDelete: Cascade)
-  dailyReportId String?
-  createdAt     DateTime                 @default(now())
-
-  @@index([hotelId, forecastDate])
-}
-
-enum EmailProcessingStatus {
-  SUCCESS
-  PARTIAL
-  DUPLICATE
-  FAILED
-}
-
-/// Run-level monitoring for the Gmail sync (one row per sync attempt). Powers
-/// the Gmail health endpoint: last success/failure, duration, counts.
-model GmailSyncLog {
-  id         String    @id @default(cuid())
-  trigger    String    @default("cron") // cron | manual | api
-  status     String // SUCCESS | PARTIAL | FAILED | SKIPPED
-  scanned    Int       @default(0)
-  ingested   Int       @default(0)
-  duplicates Int       @default(0)
-  failures   Int       @default(0)
-  durationMs Int       @default(0)
-  error      String?
-  note       String?
-  startedAt  DateTime  @default(now())
-  finishedAt DateTime?
-
-  @@index([status, startedAt])
-  @@index([startedAt])
-}
-
-/// Content AI — every generated content draft, reusable by all departments
-/// (GBP, Instagram, Facebook, YouTube, SEO). Drafts only; never auto-published.
-model ContentItem {
-  id           String    @id @default(cuid())
-  channel      String // BLOG | GBP_POST | INSTAGRAM | FACEBOOK | YOUTUBE | FAQ | OFFER | FESTIVAL | ATTRACTION | ROOM
-  title        String
-  body         String
-  meta         Json? // channel-specific extras (hashtags, cta, dates, tags)
-  status       String    @default("DRAFT") // DRAFT | APPROVED | USED | ARCHIVED
-  scheduledFor DateTime? // powers the Content Calendar
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  @@index([channel, createdAt])
-  @@index([status, scheduledFor])
-}
-
-/// Manual competitor observations (Competitor Watch — manual mode). Generic
-/// across platforms so Facebook/YouTube AI reuse the same table later.
-model CompetitorNote {
-  id         String   @id @default(cuid())
-  platform   String // INSTAGRAM | FACEBOOK | YOUTUBE | GBP
-  handle     String
-  followers  Int?
-  note       String?
-  recordedAt DateTime @default(now())
-
-  @@index([platform, handle, recordedAt])
-}
-
-/// Settings & Connections registry state (single source of truth metadata).
-///
-/// Stores only NON-SECRET operational metadata per connection — enable/disable,
-/// last test result, last sync, last error, and a manual status override.
-/// Credentials themselves live ONLY in environment variables and are never
-/// stored here.
-model ConnectionState {
-  id           String    @id @default(cuid())
-  connectionId String    @unique // matches the registry id (e.g. "ga4")
-  enabled      Boolean   @default(true) // false = user Disconnected it
-  manualStatus String? // optional override: APP_REVIEW | PERMISSION_DENIED | ...
-  lastStatus   String? // last computed/tested status
-  lastError    String?
-  lastTestAt   DateTime?
-  lastSyncAt   DateTime?
-  metadata     Json? // non-secret extras (account id, plan, etc.)
-  updatedAt    DateTime  @updatedAt
-  createdAt    DateTime  @default(now())
-}
-
-/// Audit log of every email/report processed (idempotency + observability).
-model EmailProcessingLog {
-  id           String                @id @default(cuid())
-  hotelId      String?
-  messageId    String? // Gmail message id
-  reportType   String // NIGHT_AUDIT | DAILY_INTELLIGENCE | UNKNOWN
-  status       EmailProcessingStatus
-  source       String                @default("gmail")
-  subject      String?
-  fromAddress  String?
-  attachments  Json? // filenames seen
-  fieldsParsed Int                   @default(0)
-  error        String?
-  attempt      Int                   @default(1)
-  createdAt    DateTime              @default(now())
-
-  @@unique([messageId, reportType])
-  @@index([hotelId, createdAt])
-  @@index([status, createdAt])
 }
 
 /// Daily account-level Google Ads performance snapshot (official API sync).
@@ -483,150 +183,4 @@ model GoogleAdsSyncLog {
   finishedAt DateTime?
 
   @@index([status, startedAt])
-}
-
-/// Central Hotel Media Library — one row per real hotel photo/video the
-/// OPERATOR registers (file lives in the hotel's own storage; we keep the
-/// reference + metadata). All metadata is operator-provided at registration:
-/// the app performs NO computer vision, invents NO photos and fabricates NO
-/// scores. The Smart Media Suggestion engine ranks these real assets against
-/// content requirements and reports what is missing — it never auto-selects.
-model MediaAsset {
-  id                String   @id @default(cuid())
-  fileName          String
-  url               String   @unique // reference/link to the operator's stored file
-  mediaType         String   @default("PHOTO") // PHOTO | VIDEO
-  category          String // Rooms | Reception | Lobby | Restaurant | Food | ...
-  roomType          String?
-  location          String?
-  cameraAngle       String?
-  timeOfDay         String? // Sunrise | Morning | Midday | Golden hour | Night ...
-  indoorOutdoor     String? // INDOOR | OUTDOOR
-  orientation       String   @default("LANDSCAPE") // LANDSCAPE | PORTRAIT | SQUARE
-  peopleCount       Int?
-  luxuryScore       Int? // operator self-rating 0-100 (not CV)
-  qualityScore      Int?
-  compositionScore  Int?
-  lightingScore     Int?
-  sharpnessScore    Int?
-  season            String?
-  festival          String?
-  suitablePlatforms String? // CSV: INSTAGRAM,FACEBOOK,YOUTUBE,GBP,BLOG,EMAIL,ADS
-  suggestedUse      String?
-  primaryColors     String?
-  thumbnailFriendly Boolean  @default(false)
-  notes             String?
-  archived          Boolean  @default(false)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  @@index([category])
-  @@index([mediaType, archived])
-}
-
-/// Publishing audit log for the Social Media Execution Center — one row per
-/// publish/schedule/retry action the OPERATOR takes. The app holds only
-/// read scopes (no platform write API is wired), so "PUBLISH" records an
-/// operator-confirmed manual post, never an auto-post. Tracks SUCCESS /
-/// FAILED / RETRY / SKIPPED with any error for the publishing logs view.
-model PublishLog {
-  id            String   @id @default(cuid())
-  contentItemId String?
-  channel       String
-  action        String   @default("PUBLISH") // PUBLISH | SCHEDULE | RETRY
-  status        String // SUCCESS | FAILED | RETRY | SKIPPED
-  detail        String?
-  error         String?
-  attempt       Int      @default(1)
-  createdAt     DateTime @default(now())
-
-  @@index([status, createdAt])
-  @@index([channel])
-}
-
-/// Historical + daily booking dataset (Booking Id = business key). Loaded from
-/// Stayflexi Master / unifiedBookingReport CSV/XLSX via the booking parser;
-/// future daily reports APPEND with ON CONFLICT upsert (never overwrite history,
-/// never duplicate). Additive — does not touch the Night Audit tables.
-model Booking {
-  bookingId       String    @id
-  roomNo          String?
-  otaBookingId    String?
-  bookingDate     DateTime? @db.Date
-  source          String?
-  segment         String?
-  status          String?
-  guest           String?
-  adults          Int?
-  children        Int?
-  rooms           Int?
-  checkInDate     DateTime? @db.Date
-  checkOutDate    DateTime? @db.Date
-  roomNights      Int?
-  roomTypes       String?
-  ratePlans       String?
-  taxAmount       Float?
-  totalAmount     Float?
-  paymentMade     Float?
-  balanceDue      Float?
-  roomRevenue     Float?
-  otaCommission   Float?
-  customerPhone   String?
-  customerEmail   String?
-  customerCity    String?
-  customerState   String?
-  customerCountry String?
-  sourceFile      String?
-  importedAt      DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  @@index([bookingDate])
-  @@index([checkInDate])
-  @@index([source])
-  @@index([status])
-  @@index([customerPhone])
-}
-
-/// Run-level audit for booking-report imports (dedup + counts).
-model BookingImportLog {
-  id         String   @id @default(cuid())
-  sourceFile String
-  reportType String?
-  rowsRead   Int      @default(0)
-  inserted   Int      @default(0)
-  updated    Int      @default(0)
-  skipped    Int      @default(0)
-  status     String
-  error      String?
-  createdAt  DateTime @default(now())
-}
-
-/// Owner decision on one aggregated recommendation (Department 8).
-/// Recommendations themselves are computed live and never stored — only the
-/// lifecycle decision is persisted, keyed by the engine's stable fingerprint.
-model RecommendationState {
-  id          String   @id @default(cuid())
-  fingerprint String   @unique // engine fingerprint (category + normalised title)
-  title       String // snapshot for readability in audits
-  department  String
-  status      String   @default("waiting") // waiting|approved|in_progress|completed|dismissed
-  note        String?
-  actor       String   @default("owner")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([status])
-}
-
-/// Immutable audit trail of every recommendation status transition.
-model RecommendationAudit {
-  id          String   @id @default(cuid())
-  fingerprint String
-  fromStatus  String?
-  toStatus    String
-  note        String?
-  actor       String   @default("owner")
-  at          DateTime @default(now())
-
-  @@index([fingerprint, at])
 }
